@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Housing Price Prediction</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 24px; max-width: 980px; line-height: 1.35; }
+    h1 { margin: 0 0 8px; }
+    p { margin: 0 0 16px; color: #333; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+    label { display: grid; gap: 6px; font-size: 14px; }
+    input, select { padding: 10px 12px; font-size: 14px; border: 1px solid #ccc; border-radius: 8px; }
+    .row { display: flex; gap: 12px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
+    button { padding: 10px 14px; border: 1px solid #111; background: #111; color: #fff; border-radius: 10px; cursor: pointer; font-weight: 600; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .card { margin-top: 18px; padding: 16px; border: 1px solid #ddd; border-radius: 12px; background: #fff; }
+    .card h3 { margin: 0 0 10px; }
+    .muted { color: #555; font-size: 13px; }
+    .twoCol { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .kpi { display: grid; gap: 6px; padding: 14px; border: 1px solid #eee; border-radius: 12px; background: #fafafa; }
+    .kpiLabel { font-size: 12px; color: #666; text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpiValue { font-size: 28px; font-weight: 700; color: #111; }
+    .kpiSub { font-size: 13px; color: #555; }
+    .alert { display: none; margin-top: 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid #f1c0c0; background: #fff5f5; color: #7a1f1f; font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px 10px; border-bottom: 1px solid #eee; text-align: left; font-size: 14px; }
+    th { font-size: 12px; color: #666; text-transform: uppercase; letter-spacing: 0.04em; }
+    .right { text-align: right; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+    @media (max-width: 720px) { .twoCol { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <h1>Housing Price Prediction</h1>
+  <p>Enter features from the California housing dataset and get a predicted <b>median house value</b>.</p>
+
+  <div class="card">
+    <div class="grid">
+      <label>Longitude
+        <input id="longitude" type="number" step="any" value="-122.23" />
+      </label>
+      <label>Latitude
+        <input id="latitude" type="number" step="any" value="37.88" />
+      </label>
+      <label>Housing Median Age
+        <input id="housing_median_age" type="number" step="any" value="41" />
+      </label>
+      <label>Total Rooms
+        <input id="total_rooms" type="number" step="any" value="880" />
+      </label>
+      <label>Total Bedrooms
+        <input id="total_bedrooms" type="number" step="any" value="129" />
+      </label>
+      <label>Population
+        <input id="population" type="number" step="any" value="322" />
+      </label>
+      <label>Households
+        <input id="households" type="number" step="any" value="126" />
+      </label>
+      <label>Median Income
+        <input id="median_income" type="number" step="any" value="8.3252" />
+      </label>
+      <label>Ocean Proximity
+        <select id="ocean_proximity">
+          <option value="NEAR BAY">NEAR BAY</option>
+          <option value="<1H OCEAN">&lt;1H OCEAN</option>
+          <option value="INLAND">INLAND</option>
+          <option value="NEAR OCEAN">NEAR OCEAN</option>
+          <option value="ISLAND">ISLAND</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="row">
+      <button id="predictBtn">Predict</button>
+      <span id="status" class="muted"></span>
+    </div>
+
+    <div id="errorBox" class="alert"></div>
+  </div>
+
+  <div class="card">
+    <h3>Prediction</h3>
+    <div class="twoCol">
+      <div class="kpi">
+        <div class="kpiLabel">Predicted Median House Value</div>
+        <div id="predictionValue" class="kpiValue">—</div>
+        <div id="predictionMeta" class="kpiSub">Run a prediction to see the result.</div>
+      </div>
+      <div class="kpi">
+        <div class="kpiLabel">Model</div>
+        <div id="predictionModel" class="kpiValue" style="font-size: 20px;">—</div>
+        <div class="kpiSub">This is the model saved during training.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Model Metrics</h3>
+    <div class="muted">Loaded from <code>/metrics</code> on page load.</div>
+
+    <div class="twoCol" style="margin-top: 12px;">
+      <div class="kpi">
+        <div class="kpiLabel">RMSE</div>
+        <div id="rmseValue" class="kpiValue">—</div>
+        <div class="kpiSub">Lower is better.</div>
+      </div>
+      <div class="kpi">
+        <div class="kpiLabel">R² Score</div>
+        <div id="r2Value" class="kpiValue">—</div>
+        <div class="kpiSub">Closer to 1.0 is better.</div>
+      </div>
+    </div>
+
+    <div style="margin-top: 12px;">
+      <div class="kpiLabel" style="margin-bottom: 8px;">Top Important Features</div>
+      <div style="overflow:auto; border: 1px solid #eee; border-radius: 12px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Feature</th>
+              <th class="right">Importance</th>
+            </tr>
+          </thead>
+          <tbody id="topFeaturesBody">
+            <tr><td colspan="2" class="muted">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const byId = (id) => document.getElementById(id);
+
+  const fmtUSD0 = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    maximumFractionDigits: 0,
+  });
+
+  const fmtPct2 = new Intl.NumberFormat('en-US', {
+    style: 'percent',
+    maximumFractionDigits: 2,
+  });
+
+  const fmtDec6 = new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 6,
+  });
+
+  function setError(message) {
+    const box = byId('errorBox');
+    if (!message) {
+      box.style.display = 'none';
+      box.textContent = '';
+      return;
+    }
+    box.style.display = 'block';
+    box.textContent = message;
+  }
+
+  function getFeatures() {
+    const numericIds = [
+      'longitude','latitude','housing_median_age','total_rooms','total_bedrooms',
+      'population','households','median_income'
+    ];
+
+    const features = {};
+    for (const id of numericIds) {
+      const v = Number(byId(id).value);
+      if (!Number.isFinite(v)) throw new Error(`Invalid number: ${id}`);
+      features[id] = v;
+    }
+    features['ocean_proximity'] = byId('ocean_proximity').value;
+    return features;
+  }
+
+  async function loadMetrics() {
+    try {
+      const res = await fetch('/metrics');
+      const data = await res.json();
+      if (!res.ok) throw new Error(JSON.stringify(data));
+
+      byId('rmseValue').textContent = Number.isFinite(data.rmse) ? fmtUSD0.format(data.rmse) : '—';
+      byId('r2Value').textContent = Number.isFinite(data.r2) ? fmtPct2.format(data.r2) : '—';
+
+      const body = byId('topFeaturesBody');
+      body.innerHTML = '';
+      const features = Array.isArray(data.top_features) ? data.top_features : [];
+
+      if (features.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 2;
+        td.className = 'muted';
+        td.textContent = '(no feature importance available)';
+        tr.appendChild(td);
+        body.appendChild(tr);
+        return;
+      }
+
+      for (const item of features) {
+        const tr = document.createElement('tr');
+        const td1 = document.createElement('td');
+        td1.textContent = String(item.feature ?? '');
+
+        const td2 = document.createElement('td');
+        td2.className = 'right';
+        const imp = Number(item.importance);
+        td2.textContent = Number.isFinite(imp) ? fmtDec6.format(imp) : '—';
+
+        tr.appendChild(td1);
+        tr.appendChild(td2);
+        body.appendChild(tr);
+      }
+    } catch (e) {
+      byId('rmseValue').textContent = '—';
+      byId('r2Value').textContent = '—';
+      const body = byId('topFeaturesBody');
+      body.innerHTML = '<tr><td colspan="2" class="muted">Failed to load metrics.</td></tr>';
+    }
+  }
+
+  async function predict() {
+    const btn = byId('predictBtn');
+    const status = byId('status');
+    btn.disabled = true;
+    status.textContent = 'Predicting...';
+    setError('');
+
+    try {
+      const payload = { features: getFeatures() };
+
+      const res = await fetch('/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(JSON.stringify(data));
+
+      const pred = Number(data.prediction);
+      byId('predictionValue').textContent = Number.isFinite(pred) ? fmtUSD0.format(pred) : '—';
+      byId('predictionModel').textContent = String(data.model ?? '—');
+      byId('predictionMeta').textContent = 'Prediction computed from the features above.';
+      status.textContent = 'Done.';
+    } catch (e) {
+      byId('predictionValue').textContent = '—';
+      byId('predictionModel').textContent = '—';
+      byId('predictionMeta').textContent = 'Prediction failed.';
+      setError(String(e));
+      status.textContent = 'Error.';
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  byId('predictBtn').addEventListener('click', predict);
+  loadMetrics();
+</script>
+</body>
+</html>

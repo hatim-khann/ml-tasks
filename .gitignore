@@ -1,0 +1,21 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Model files (VERY IMPORTANT for ML projects)
+*.pkl
+*.joblib
+*.h5
+*.model
+
+# Datasets (optional but safe for GitHub limits)
+*.csv
+*.xlsx
+
+# Virtual environments
+venv/
+env/
+
+# OS files
+.DS_Store
+Thumbs.db

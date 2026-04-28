@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Iris Flower Classification</title>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 24px; max-width: 980px; line-height: 1.35; }
+    h1 { margin: 0 0 8px; }
+    p { margin: 0 0 16px; color: #333; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+    label { display: grid; gap: 6px; font-size: 14px; }
+    input { padding: 10px 12px; font-size: 14px; border: 1px solid #ccc; border-radius: 8px; }
+    .row { display: flex; gap: 12px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
+    button { padding: 10px 14px; border: 1px solid #111; background: #111; color: #fff; border-radius: 10px; cursor: pointer; font-weight: 600; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .card { margin-top: 18px; padding: 16px; border: 1px solid #ddd; border-radius: 12px; background: #fff; }
+    .muted { color: #555; font-size: 13px; }
+    .twoCol { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .kpi { display: grid; gap: 6px; padding: 14px; border: 1px solid #eee; border-radius: 12px; background: #fafafa; }
+    .kpiLabel { font-size: 12px; color: #666; text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpiValue { font-size: 28px; font-weight: 700; color: #111; }
+    .kpiSub { font-size: 13px; color: #555; }
+    .alert { display: none; margin-top: 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid #f1c0c0; background: #fff5f5; color: #7a1f1f; font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px 10px; border-bottom: 1px solid #eee; text-align: left; font-size: 14px; }
+    th { font-size: 12px; color: #666; text-transform: uppercase; letter-spacing: 0.04em; }
+    .right { text-align: right; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+    @media (max-width: 720px) { .twoCol { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <h1>Iris Flower Classification</h1>
+  <p>Enter measurements and predict the iris <b>species</b>.</p>
+
+  <div class="card">
+    <div class="grid">
+      <label>Sepal Length
+        <input id="sepal_length" type="number" step="any" value="5.1" />
+      </label>
+      <label>Sepal Width
+        <input id="sepal_width" type="number" step="any" value="3.5" />
+      </label>
+      <label>Petal Length
+        <input id="petal_length" type="number" step="any" value="1.4" />
+      </label>
+      <label>Petal Width
+        <input id="petal_width" type="number" step="any" value="0.2" />
+      </label>
+    </div>
+
+    <div class="row">
+      <button id="predictBtn">Predict</button>
+      <span id="status" class="muted"></span>
+    </div>
+
+    <div id="errorBox" class="alert"></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin: 0 0 10px;">Prediction</h3>
+    <div class="twoCol">
+      <div class="kpi">
+        <div class="kpiLabel">Predicted Species</div>
+        <div id="predLabel" class="kpiValue">—</div>
+        <div id="predMeta" class="kpiSub">Run a prediction to see the result.</div>
+      </div>
+      <div class="kpi">
+        <div class="kpiLabel">Model</div>
+        <div id="predModel" class="kpiValue" style="font-size: 20px;">—</div>
+        <div class="kpiSub">Trained and saved from the Iris dataset.</div>
+      </div>
+    </div>
+
+    <div style="margin-top: 12px;">
+      <div class="kpiLabel" style="margin-bottom: 8px;">Class Probabilities</div>
+      <div style="overflow:auto; border: 1px solid #eee; border-radius: 12px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Class</th>
+              <th class="right">Probability</th>
+            </tr>
+          </thead>
+          <tbody id="probBody">
+            <tr><td colspan="2" class="muted">—</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin: 0 0 10px;">Model Metrics</h3>
+    <div class="muted">Loaded from <code>/metrics</code> on page load.</div>
+
+    <div class="twoCol" style="margin-top: 12px;">
+      <div class="kpi">
+        <div class="kpiLabel">Accuracy</div>
+        <div id="accValue" class="kpiValue">—</div>
+        <div class="kpiSub">Higher is better.</div>
+      </div>
+      <div class="kpi">
+        <div class="kpiLabel">Labels</div>
+        <div id="labelsValue" class="kpiValue" style="font-size: 20px;">—</div>
+        <div class="kpiSub">Order used in the confusion matrix.</div>
+      </div>
+    </div>
+
+    <div style="margin-top: 12px;">
+      <div class="kpiLabel" style="margin-bottom: 8px;">Confusion Matrix</div>
+      <div style="overflow:auto; border: 1px solid #eee; border-radius: 12px;">
+        <table>
+          <thead id="cmHead"></thead>
+          <tbody id="cmBody">
+            <tr><td class="muted">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const byId = (id) => document.getElementById(id);
+
+  const fmtPct2 = new Intl.NumberFormat('en-US', {
+    style: 'percent',
+    maximumFractionDigits: 2,
+  });
+
+  function setError(message) {
+    const box = byId('errorBox');
+    if (!message) {
+      box.style.display = 'none';
+      box.textContent = '';
+      return;
+    }
+    box.style.display = 'block';
+    box.textContent = message;
+  }
+
+  function getFeatures() {
+    const ids = ['sepal_length','sepal_width','petal_length','petal_width'];
+    const features = {};
+    for (const id of ids) {
+      const v = Number(byId(id).value);
+      if (!Number.isFinite(v)) throw new Error(`Invalid number: ${id}`);
+      features[id] = v;
+    }
+    return features;
+  }
+
+  function renderProbabilities(probabilities) {
+    const body = byId('probBody');
+    body.innerHTML = '';
+
+    if (!probabilities || typeof probabilities !== 'object') {
+      body.innerHTML = '<tr><td colspan="2" class="muted">(probabilities unavailable)</td></tr>';
+      return;
+    }
+
+    const entries = Object.entries(probabilities)
+      .map(([k, v]) => [k, Number(v)])
+      .sort((a, b) => (b[1] || 0) - (a[1] || 0));
+
+    for (const [label, p] of entries) {
+      const tr = document.createElement('tr');
+      const td1 = document.createElement('td');
+      td1.textContent = label;
+      const td2 = document.createElement('td');
+      td2.className = 'right';
+      td2.textContent = Number.isFinite(p) ? fmtPct2.format(p) : '—';
+      tr.appendChild(td1);
+      tr.appendChild(td2);
+      body.appendChild(tr);
+    }
+  }
+
+  function renderConfusionMatrix(labels, cm) {
+    const head = byId('cmHead');
+    const body = byId('cmBody');
+
+    head.innerHTML = '';
+    body.innerHTML = '';
+
+    if (!Array.isArray(labels) || !Array.isArray(cm)) {
+      body.innerHTML = '<tr><td class="muted">(confusion matrix unavailable)</td></tr>';
+      return;
+    }
+
+    const trh = document.createElement('tr');
+    const corner = document.createElement('th');
+    corner.textContent = 'Actual \\ Predicted';
+    trh.appendChild(corner);
+    for (const lbl of labels) {
+      const th = document.createElement('th');
+      th.textContent = lbl;
+      th.className = 'right';
+      trh.appendChild(th);
+    }
+    head.appendChild(trh);
+
+    for (let i = 0; i < labels.length; i++) {
+      const tr = document.createElement('tr');
+      const rowLabel = document.createElement('td');
+      rowLabel.textContent = labels[i];
+      tr.appendChild(rowLabel);
+
+      const row = cm[i] || [];
+      for (let j = 0; j < labels.length; j++) {
+        const td = document.createElement('td');
+        td.className = 'right';
+        td.textContent = String(row[j] ?? '0');
+        tr.appendChild(td);
+      }
+
+      body.appendChild(tr);
+    }
+  }
+
+  async function loadMetrics() {
+    try {
+      const res = await fetch('/metrics');
+      const data = await res.json();
+      if (!res.ok) throw new Error(JSON.stringify(data));
+
+      byId('accValue').textContent = Number.isFinite(data.accuracy) ? fmtPct2.format(data.accuracy) : '—';
+      byId('labelsValue').textContent = Array.isArray(data.labels) ? data.labels.join(', ') : '—';
+      renderConfusionMatrix(data.labels, data.confusion_matrix);
+    } catch (e) {
+      byId('accValue').textContent = '—';
+      byId('labelsValue').textContent = '—';
+      byId('cmBody').innerHTML = '<tr><td class="muted">Failed to load metrics.</td></tr>';
+    }
+  }
+
+  async function predict() {
+    const btn = byId('predictBtn');
+    const status = byId('status');
+    btn.disabled = true;
+    status.textContent = 'Predicting...';
+    setError('');
+
+    try {
+      const payload = { features: getFeatures() };
+
+      const res = await fetch('/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(JSON.stringify(data));
+
+      byId('predModel').textContent = String(data.model ?? '—');
+      byId('predLabel').textContent = String(data.prediction?.label ?? '—');
+      byId('predMeta').textContent = 'Prediction computed from the features above.';
+
+      renderProbabilities(data.prediction?.probabilities);
+
+      status.textContent = 'Done.';
+    } catch (e) {
+      byId('predModel').textContent = '—';
+      byId('predLabel').textContent = '—';
+      byId('predMeta').textContent = 'Prediction failed.';
+      byId('probBody').innerHTML = '<tr><td colspan="2" class="muted">—</td></tr>';
+      setError(String(e));
+      status.textContent = 'Error.';
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  byId('predictBtn').addEventListener('click', predict);
+  loadMetrics();
+</script>
+</body>
+</html>
